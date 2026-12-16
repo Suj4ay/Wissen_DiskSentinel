@@ -51,8 +51,14 @@ pytest -v
 - `disksentinel/cli.py` & `__main__.py`: `argparse` CLI writing alerts to `stdout` and errors to `stderr`.
 
 ## AI Usage, Mistakes & Corrections
-*Prompt summaries below are paraphrased from the development session:*
-- **Prompts (paraphrased):** Requested upfront requirements analysis, modular architecture, ambiguity/assumption review, test plan, and staged incremental implementation (models, strict validation, rule evaluators, engine/CLI, and examples/docs) with test verification at each stage.
-- **Mistake 1 — Missing `host` field in initial `RuleConfig` & validation (Stages 1–2):** The initial `RuleConfig` and JSON schema omitted `"host"` on rules. Corrected before Stage 3 by adding required `host: str` to `RuleConfig`, enforcing non-empty `"host"` in `validation.py`, and adding host validation tests.
-- **Mistake 2 — Initial rule semantics assumptions (Design phase):** Initially proposed latched daily alerts for `utilization_pct` and two-sided `abs()` divergence for `inode_divergence`. Corrected during design review to edge-triggered hysteresis and one-sided `inode_pct - disk_util_pct >= min_gap_pct` before implementing `rules.py`.
-- **Mistake 3 — CSV quoting test assumption (Stage 2):** Initially tested `web"01` expecting `csv.reader(..., strict=True)` to raise `csv.Error`; test execution showed Python's `csv.reader` accepts quotes inside unquoted fields literally, so the test was updated to unescaped quotes inside a quoted field (`"web"01"`).
+*All prompt summaries below are paraphrased from the development session (not verbatim quotes):*
+- **Phase 1 — Analysis & Design (paraphrased):** Requested requirements analysis, modular architecture, test plan, edge-case identification, and explicit locking of edge-triggered rule semantics (`remaining_gb == 0` before lookback; strict `<` hysteresis) before coding.
+- **Phase 2 — Staged Implementation (paraphrased):** Requested incremental stage-by-stage builds of `models.py`, `validation.py`, `rules.py`, `engine.py`/`cli.py`/`__main__.py`, and `.gitignore` with zero runtime dependencies.
+- **Phase 3 — Testing & Verification (paraphrased):** Requested `pytest` coverage per stage, a dedicated `streak_days=1` growth test, `total_gb`-resize analysis, and fresh external venv verification (`pip install -e ".[dev]"` + `107` tests).
+- **Phase 4 — Edge-Case Reviews (paraphrased):** Requested reviews for duplicate JSON keys, strict CSV quoting, per-rule `host` validation, and non-broad CLI exception handling.
+- **Phase 5 — Demos & Docs (paraphrased):** Requested `snapshots.csv`, `rules.json`, `high_usage.csv`, `normal_usage.csv`, CLI integration tests, and concise 1-page documentation.
+- **Mistake 1 — Missing `host` field (Stages 1–2):** Initial `RuleConfig` and JSON schema omitted `"host"`. Fixed before Stage 3 by adding required `host: str` to `RuleConfig`, enforcing non-empty `"host"` in `validation.py`, and adding host tests.
+- **Mistake 2 — Initial rule semantics (Design):** Initially proposed latched daily `utilization_pct` alerts and two-sided `abs()` `inode_divergence`. Corrected to edge-triggered hysteresis and one-sided `inode_pct - disk_util_pct >= min_gap_pct` prior to Stage 3.
+- **Mistake 3 — Missing strict CSV/JSON guards (Stage 2):** Initial `validation.py` lacked `csv.reader(..., strict=True)` and duplicate JSON key checks. Fixed via `strict=True` and `object_pairs_hook=_reject_duplicate_json_keys`.
+- **Mistake 4 — CSV quoting test assumption (Stage 2):** Initially tested `web"01` expecting `csv.Error`; `pytest` showed Python's `csv.reader` keeps quotes in unquoted fields literally, so the test was updated to `"web"01"`.
+- **Mistake 5 — Unguarded `stdout.write` (Stage 4):** Initial `cli.py` left output writes exposed to `UnicodeEncodeError`/`BrokenPipeError`. Fixed with targeted stream error handling and a narrow-encoding test without masking engine bugs.
