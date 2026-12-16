@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "disksentinel"
+version = "0.1.0"
+description = "Server Disk Capacity Monitor CLI"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0",
+]
+
+[project.scripts]
+disksentinel = "disksentinel.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["disksentinel*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
