@@ -1,0 +1,31 @@
+{
+  "rules": [
+    {
+      "id": "R1_UTIL",
+      "type": "utilization_pct",
+      "host": "web-01",
+      "threshold_pct": 85,
+      "hysteresis_pct": 5
+    },
+    {
+      "id": "R2_GROWTH",
+      "type": "daily_growth_gb",
+      "host": "web-01",
+      "min_delta_gb": 10,
+      "streak_days": 3
+    },
+    {
+      "id": "R3_DTF",
+      "type": "days_to_full",
+      "host": "web-01",
+      "lookback_days": 3,
+      "max_days_left": 3
+    },
+    {
+      "id": "R4_INODE",
+      "type": "inode_divergence",
+      "host": "db-01",
+      "min_gap_pct": 30
+    }
+  ]
+}
