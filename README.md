@@ -17,12 +17,19 @@
 - **Runtime:** Python 3.10+ (zero external runtime packages).
 - **Tests:** `pytest >= 7.0` (e.g., `pip install -e .[dev]` or use `.venv`).
 
-Run the bundled example from the repository root:
+Run the bundled demonstration datasets from the repository root:
 ```bash
+# Mixed scenario: triggers all 4 rule types once (4 alerts)
 python -m disksentinel examples/snapshots.csv examples/rules.json
+
+# High-pressure scenario: triggers all 4 rules plus hysteresis & inode re-arming (6 alerts)
+python -m disksentinel examples/high_usage.csv examples/rules.json
+
+# Healthy baseline: stays within limits and prints nothing (0 alerts)
+python -m disksentinel examples/normal_usage.csv examples/rules.json
 ```
 
-Expected output:
+Expected output for `examples/snapshots.csv`:
 ```text
 2026-01-03 | R1_UTIL | web-01 | utilization_pct | utilization=86.00% >= threshold=85.00% (re-arm<80.00%)
 2026-01-03 | R4_INODE | db-01 | inode_divergence | inode_gap=40.00% >= min_gap=30.00% (inode=62.00%, disk=22.00%)

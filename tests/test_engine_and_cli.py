@@ -14,6 +14,7 @@ import pytest
 from disksentinel.cli import main, run_cli
 from disksentinel.engine import evaluate_rules
 from disksentinel.models import Alert, RuleConfig, Snapshot
+from disksentinel.validation import load_rules, load_snapshots
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -339,3 +340,43 @@ def test_cli_handles_stdout_encoding_error_gracefully(tmp_path: Path) -> None:
 
     assert exit_code == 1
     assert "Output error:" in stderr_buf.getvalue()
+
+
+def test_bundled_demo_datasets_validate_and_run_via_cli() -> None:
+    """All three example CSVs validate strictly and produce expected CLI behavior."""
+    rules_path = REPO_ROOT / "examples" / "rules.json"
+    rules = load_rules(rules_path)
+    assert len(rules) == 4
+
+    for name in ("snapshots.csv", "high_usage.csv", "normal_usage.csv"):
+        snapshots = load_snapshots(REPO_ROOT / "examples" / name)
+        assert len(snapshots) > 0
+
+    res_std = _run_cli_subprocess("examples/snapshots.csv", "examples/rules.json")
+    assert res_std.returncode == 0
+    assert res_std.stderr == ""
+    std_lines = res_std.stdout.splitlines()
+    assert len(std_lines) == 4
+    assert std_lines[0].startswith("2026-01-03 | R1_UTIL | web-01 | utilization_pct |")
+    assert std_lines[1].startswith("2026-01-03 | R4_INODE | db-01 | inode_divergence |")
+    assert std_lines[2].startswith("2026-01-04 | R2_GROWTH | web-01 | daily_growth_gb |")
+    assert std_lines[3].startswith("2026-01-04 | R3_DTF | web-01 | days_to_full |")
+
+    res_high = _run_cli_subprocess("examples/high_usage.csv", "examples/rules.json")
+    assert res_high.returncode == 0
+    assert res_high.stderr == ""
+    high_lines = res_high.stdout.splitlines()
+    assert len(high_lines) == 6
+    assert [(line.split(" | ")[0], line.split(" | ")[1], line.split(" | ")[2]) for line in high_lines] == [
+        ("2026-02-01", "R1_UTIL", "web-01"),
+        ("2026-02-01", "R4_INODE", "db-01"),
+        ("2026-02-05", "R1_UTIL", "web-01"),
+        ("2026-02-05", "R4_INODE", "db-01"),
+        ("2026-02-06", "R2_GROWTH", "web-01"),
+        ("2026-02-06", "R3_DTF", "web-01"),
+    ]
+
+    res_normal = _run_cli_subprocess("examples/normal_usage.csv", "examples/rules.json")
+    assert res_normal.returncode == 0
+    assert res_normal.stdout == ""
+    assert res_normal.stderr == ""
